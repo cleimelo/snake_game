@@ -20,9 +20,12 @@ Leve a cobra até o **Ovo Dourado** no fim da fase, desviando de espinhos e beso
 - **Pulo**: segure para pular mais alto. Também dá para pular em cima dos besouros.
 - **Teia**: mira sozinha no gancho dourado mais próximo (ou num bloco acima e à frente). Segure para balançar, use ◀ ▶ para ganhar impulso e solte (ou pule) para ser lançado.
 
-### A fase
-Degrau e buraco com espinhos → túnel baixo (só como bola) → besouros → buraco grande com gancho → checkpoint → escalada sobre espinhos → teias encadeadas → túnel com besouro → Ovo Dourado.
-Há 15 ovos para coletar no caminho.
+### As fases
+**Fase 1: Campo**: degrau e buraco com espinhos → túnel baixo (só como bola) → besouros → buraco grande com gancho → checkpoint → escalada sobre espinhos → teias encadeadas → túnel com besouro → Ovo Dourado. 15 ovos.
+
+**Fase 2: Caverna**: aqui a teia gruda no teto, em qualquer lugar (um ✕ mostra onde ela vai grudar). Buraco para atravessar de teia → plataforma móvel → morcegos voando → elevador até o alto de um paredão → túnel com besouro → checkpoint → abismo longo com teia e plataforma → plataformas que caem quando você pisa → Ovo Dourado. 16 ovos.
+
+Na tela inicial dá para escolher a fase. Ao terminar uma fase aparece o botão **Próxima fase**.
 
 ## Rodar localmente
 Abra o `index.html` no navegador, ou sirva a pasta:
