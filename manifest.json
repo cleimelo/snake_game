@@ -1,0 +1,10 @@
+{
+  "name": "Cobra Rolante",
+  "short_name": "Cobra Rolante",
+  "start_url": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#0d1726",
+  "theme_color": "#1b2f4a",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}
