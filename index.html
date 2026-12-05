@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#1b2f4a">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="description" content="Cobra Rolante: um jogo de plataforma 2D com uma cobra que vira bola, pula e balança na teia.">
+  <title>Cobra Rolante</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <!-- HUD -->
+  <div id="hud">
+    <span id="hud-eggs">🥚 0/0</span>
+    <span id="hud-time">⏱ 0.0s</span>
+    <span id="hud-deaths">💀 0</span>
+  </div>
+  <button id="btn-pause" class="hud-btn" aria-label="Pausar">❚❚</button>
+
+  <!-- Controles de toque -->
+  <div id="touch" aria-hidden="true">
+    <div class="pad pad-left">
+      <div class="tbtn" data-act="left">◀</div>
+      <div class="tbtn" data-act="right">▶</div>
+    </div>
+    <div class="pad pad-right">
+      <div class="tbtn small" data-act="ball"><span>●</span><small>BOLA</small></div>
+      <div class="tbtn small" data-act="web"><span>🕸</span><small>TEIA</small></div>
+      <div class="tbtn" data-act="jump"><span>▲</span><small>PULAR</small></div>
+    </div>
+  </div>
+
+  <!-- Telas -->
+  <div id="screen-start" class="screen visible">
+    <div class="panel">
+      <h1>🐍 Cobra Rolante</h1>
+      <p>Leve a cobra até o <b>Ovo Dourado</b> no fim da fase!</p>
+      <table class="controls">
+        <tr><th>Ação</th><th>Teclado</th><th>Celular</th></tr>
+        <tr><td>Andar</td><td>← → / A D</td><td>◀ ▶</td></tr>
+        <tr><td>Pular</td><td>Espaço / ↑ / W</td><td>▲</td></tr>
+        <tr><td>Virar bola</td><td>↓ / S / Shift</td><td>●</td></tr>
+        <tr><td>Teia (segure)</td><td>X / J / K</td><td>🕸</td></tr>
+      </table>
+      <p class="tip">Como bola você rola rápido, passa em túneis baixos e derruba besouros.<br>
+        Segure a teia perto de um gancho para balançar e solte para voar!</p>
+      <button id="btn-start" class="big">Jogar</button>
+    </div>
+  </div>
+
+  <div id="screen-pause" class="screen">
+    <div class="panel">
+      <h2>Pausado</h2>
+      <button id="btn-resume" class="big">Continuar</button>
+      <button id="btn-restart">Recomeçar fase</button>
+    </div>
+  </div>
+
+  <div id="screen-win" class="screen">
+    <div class="panel">
+      <h2>🏆 Você pegou o Ovo Dourado!</h2>
+      <p id="win-stats"></p>
+      <button id="btn-again" class="big">Jogar de novo</button>
+    </div>
+  </div>
+
+  <div id="rotate-hint">↻ Gire o celular para jogar melhor</div>
+
+  <script src="game.js"></script>
+</body>
+</html>
