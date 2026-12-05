@@ -330,7 +330,7 @@
     if (!rectFree(nx, ny, cfg.w, cfg.h)) { audio.miss(); return; } // sem espaço para desenrolar
     p.x = nx; p.y = ny; p.w = cfg.w; p.h = cfg.h; p.ball = on;
     on ? audio.ball() : audio.unball();
-    burst(nx + cfg.w / 2, ny + cfg.h, 6, '#9be37a');
+    burst(nx + cfg.w / 2, ny + cfg.h, 6, '#b79bf2');
   }
 
   function findWebTarget() {
@@ -467,7 +467,7 @@
     deaths++;
     audio.die();
     const c = center(p);
-    burst(c.x, c.y, 24, '#5fbf4a', 260);
+    burst(c.x, c.y, 24, '#7c4ddb', 260);
     updateHUD();
   }
 
@@ -490,7 +490,7 @@
       if (stomp || rollKill) {
         e.alive = false; e.squash = 0.5;
         audio.stomp();
-        burst(e.x + e.w / 2, e.y + e.h / 2, 14, '#7b4fb3', 220);
+        burst(e.x + e.w / 2, e.y + e.h / 2, 14, '#c0672b', 220);
         if (stomp) p.vy = held('jump') ? -560 : -400;
       } else {
         kill();
@@ -811,20 +811,20 @@
       if (!e.alive) ctx.scale(1.3, Math.max(0.1, e.squash));
       const f = e.vx > 0 ? 1 : -1;
       // pernas
-      ctx.strokeStyle = '#2a1840';
+      ctx.strokeStyle = '#3a2010';
       ctx.lineWidth = 2;
       for (let i = -1; i <= 1; i++) {
         const k = Math.sin(animT * 18 + i) * 3;
         ctx.beginPath(); ctx.moveTo(i * 7, -6); ctx.lineTo(i * 7 + k, 0); ctx.stroke();
       }
       // casco
-      ctx.fillStyle = '#7b4fb3';
+      ctx.fillStyle = '#c0672b';
       ctx.beginPath(); ctx.ellipse(0, -10, 14, 10, 0, Math.PI, 0); ctx.fill();
       ctx.fillRect(-14, -10, 28, 4);
-      ctx.strokeStyle = '#4a2c73';
+      ctx.strokeStyle = '#7a3d15';
       ctx.beginPath(); ctx.moveTo(0, -20); ctx.lineTo(0, -6); ctx.stroke();
       // cabeça
-      ctx.fillStyle = '#2a1840';
+      ctx.fillStyle = '#3a2010';
       ctx.beginPath(); ctx.arc(f * 14, -9, 6, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#ff4d4d';
       ctx.beginPath(); ctx.arc(f * 16, -10, 2, 0, Math.PI * 2); ctx.fill();
@@ -856,12 +856,12 @@
       ctx.save();
       ctx.translate(c.x, c.y);
       ctx.rotate(p.roll);
-      ctx.fillStyle = '#4caf50';
-      ctx.strokeStyle = '#2e7d32';
+      ctx.fillStyle = '#7c4ddb';
+      ctx.strokeStyle = '#4b2a99';
       ctx.lineWidth = 3;
       ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       // espiral do corpo enrolado
-      ctx.strokeStyle = '#ffd54f';
+      ctx.strokeStyle = '#b79bf2';
       ctx.lineWidth = 3;
       ctx.beginPath();
       for (let a = 0; a < Math.PI * 4; a += 0.3) {
@@ -905,9 +905,9 @@
     };
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
-    ctx.strokeStyle = '#2e7d32'; ctx.lineWidth = 14; path(); ctx.stroke();
-    ctx.strokeStyle = '#4caf50'; ctx.lineWidth = 10; path(); ctx.stroke();
-    ctx.strokeStyle = '#ffd54f'; ctx.lineWidth = 3; ctx.setLineDash([4, 6]); path(); ctx.stroke();
+    ctx.strokeStyle = '#4b2a99'; ctx.lineWidth = 14; path(); ctx.stroke();
+    ctx.strokeStyle = '#7c4ddb'; ctx.lineWidth = 10; path(); ctx.stroke();
+    ctx.strokeStyle = '#b79bf2'; ctx.lineWidth = 3; ctx.setLineDash([4, 6]); path(); ctx.stroke();
     ctx.setLineDash([]);
     ctx.lineCap = 'butt';
 
@@ -916,8 +916,8 @@
     ctx.save();
     ctx.translate(h.x, h.y);
     ctx.scale(f, 1);
-    ctx.fillStyle = '#4caf50';
-    ctx.strokeStyle = '#2e7d32';
+    ctx.fillStyle = '#7c4ddb';
+    ctx.strokeStyle = '#4b2a99';
     ctx.lineWidth = 2;
     ctx.beginPath(); ctx.ellipse(4, -2, 11, 8, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     ctx.fillStyle = '#fff';
@@ -925,13 +925,21 @@
     ctx.fillStyle = '#111';
     ctx.beginPath(); ctx.arc(7, -5, 1.9, 0, Math.PI * 2); ctx.fill();
     // língua
-    if (Math.sin(animT * 3) > 0.7 || p.web) {
+    {
+      // língua vermelha sempre para fora, balançando de leve
+      const len = 9 + Math.sin(animT * 6) * 2;
       ctx.strokeStyle = '#e53935';
-      ctx.lineWidth = 1.6;
+      ctx.lineCap = 'round';
+      ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.moveTo(14, 1); ctx.lineTo(21, 1); ctx.lineTo(24, -2);
-      ctx.moveTo(21, 1); ctx.lineTo(24, 4);
+      ctx.moveTo(13, 2); ctx.lineTo(13 + len, 3);
       ctx.stroke();
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(13 + len, 3); ctx.lineTo(16 + len, 0);
+      ctx.moveTo(13 + len, 3); ctx.lineTo(16 + len, 6);
+      ctx.stroke();
+      ctx.lineCap = 'butt';
     }
     ctx.restore();
   }
