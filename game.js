@@ -23,16 +23,31 @@
   // ============================================================
   //  Fase
   // ============================================================
-  const level = buildLevel();
+  const LEVELS = [
+    { name: 'Fase 1: Campo', build: buildLevel1 },
+    { name: 'Fase 2: Caverna', build: buildLevel2 },
+  ];
+  let levelIndex = 0;
+  let level = null;            // carregada em loadLevel()
 
-  function buildLevel() {
-    const W = 160, H = 18;
+  function makeGrid(W, H) {
     const grid = Array.from({ length: H }, () => new Uint8Array(W));
     const rect = (x1, y1, x2, y2, t) => {
       for (let y = y1; y <= y2; y++)
         for (let x = x1; x <= x2; x++)
           if (x >= 0 && x < W && y >= 0 && y < H) grid[y][x] = t;
     };
+    return { grid, rect };
+  }
+
+  const tc = v => v * TILE + TILE / 2;  // centro de um tile em pixels
+  const mkEggs = list => list.map(([x, y]) => ({ x: tc(x), y: tc(y), taken: false }));
+  const mkSigns = list => list.map(([x, text, row = 15]) => ({ x: tc(x), text, base: row * TILE }));
+  const mkCheckpoints = list => list.map(x => ({ x: tc(x), y: 15 * TILE, active: false }));
+
+  function buildLevel1() {
+    const W = 160, H = 18;
+    const { grid, rect } = makeGrid(W, H);
 
     // chão e paredes
     rect(0, 15, W - 1, 17, SOLID);
@@ -72,19 +87,20 @@
     rect(147, 13, 148, 14, SOLID);
     rect(151, 14, 151, 14, SPIKE);
 
-    const hooks = [[70, 4], [108, 5], [114, 4], [120, 5]]
-      .map(([x, y]) => ({ x: x * TILE + TILE / 2, y: y * TILE + TILE / 2 }));
+    const hooks = [[70, 4], [108, 5], [114, 4], [120, 5]].map(([x, y]) => ({ x: tc(x), y: tc(y) }));
 
-    const eggs = [
+    const eggs = mkEggs([
       [14, 11], [21, 12], [27, 11], [41, 14], [45, 14], [55, 13], [70, 12],
       [88, 9], [93, 7], [98, 9], [111, 12], [117, 12], [137, 14], [145, 12], [148, 11],
-    ].map(([x, y]) => ({ x: x * TILE + TILE / 2, y: y * TILE + TILE / 2, taken: false }));
+    ]);
 
     const enemies = [
-      [52, 49, 57], [60, 56, 63], [135, 131, 138],
-    ].map(([x, a, b]) => ({ x0: x, a, b }));
+      { type: 'beetle', x: 52, a: 49, b: 57 },
+      { type: 'beetle', x: 60, a: 56, b: 63 },
+      { type: 'beetle', x: 135, a: 131, b: 138 },
+    ];
 
-    const signs = [
+    const signs = mkSigns([
       [3, '← → para andar'],
       [9, 'PULAR: ▲ ou Espaço'],
       [34, 'Túnel baixo!\nVire BOLA (● ou S)'],
@@ -92,12 +108,85 @@
       [62, 'TEIA (🕸 ou X): segure\npara balançar no gancho'],
       [101, 'Encadeie as teias!\nSolte e atire de novo'],
       [127, 'Role rápido pelo túnel!'],
-    ].map(([x, text]) => ({ x: x * TILE + TILE / 2, text }));
+    ]);
 
-    const checkpoints = [2, 78].map(x => ({ x: x * TILE + TILE / 2, y: 15 * TILE, active: false }));
+    const checkpoints = mkCheckpoints([2, 78]);
     const goal = { x: 155 * TILE, y: 15 * TILE };
 
-    return { W, H, grid, hooks, eggs, enemyDefs: enemies, signs, checkpoints, goal };
+    return { theme: 'campo', W, H, grid, hooks, eggs, enemyDefs: enemies, platformDefs: [], signs, checkpoints, goal };
+  }
+
+  // Fase 2 — Caverna: teto onde a teia gruda, plataformas móveis, elevador,
+  // plataformas que caem e morcegos.
+  function buildLevel2() {
+    const W = 160, H = 18;
+    const { grid, rect } = makeGrid(W, H);
+
+    rect(0, 15, W - 1, 17, SOLID);     // chão
+    rect(0, 0, W - 1, 4, SOLID);       // teto da caverna
+    rect(0, 0, 0, 17, SOLID);
+    rect(W - 1, 0, W - 1, 17, SOLID);
+    // pequenas pedras penduradas no teto (decoração)
+    for (const x of [8, 22, 45, 58, 100, 112, 130, 146]) rect(x, 5, x, 5, SOLID);
+
+    // B — primeiro buraco: teia no teto
+    rect(15, 15, 23, 17, EMPTY);
+    rect(15, 17, 23, 17, SPIKE);
+    // C — buraco com plataforma móvel
+    rect(28, 15, 39, 17, EMPTY);
+    rect(28, 17, 39, 17, SPIKE);
+    // D — morcegos e um espinho
+    rect(48, 14, 48, 14, SPIKE);
+    // E — paredão com elevador
+    rect(64, 8, 71, 14, SOLID);
+    // F — túnel baixo com besouro
+    rect(75, 5, 86, 13, SOLID);
+    // H — abismo longo: teia + plataforma móvel
+    rect(92, 15, 119, 17, EMPTY);
+    rect(92, 17, 119, 17, SPIKE);
+    // I — plataformas que caem
+    rect(123, 15, 138, 17, EMPTY);
+    rect(123, 17, 138, 17, SPIKE);
+    // J — final
+    rect(142, 14, 142, 14, SPIKE);
+
+    const platformDefs = [
+      { kind: 'move', x1: 29, y1: 13, x2: 36, y2: 13, w: 3, speed: 80 },
+      { kind: 'move', x1: 61, y1: 14, x2: 61, y2: 8, w: 3, speed: 60 },   // elevador
+      { kind: 'move', x1: 100, y1: 12, x2: 108, y2: 12, w: 3, speed: 70 },
+      { kind: 'fall', x1: 124, y1: 13, w: 2 },
+      { kind: 'fall', x1: 128, y1: 13, w: 2 },
+      { kind: 'fall', x1: 132, y1: 13, w: 2 },
+      { kind: 'fall', x1: 136, y1: 13, w: 2 },
+    ];
+
+    const enemies = [
+      { type: 'bat', x: 46, a: 43, b: 51, row: 11 },
+      { type: 'bat', x: 54, a: 50, b: 57, row: 11 },
+      { type: 'beetle', x: 80, a: 76, b: 85 },
+      { type: 'beetle', x: 146, a: 144, b: 149 },
+      { type: 'bat', x: 151, a: 147, b: 155, row: 11 },
+    ];
+
+    const eggs = mkEggs([
+      [8, 12], [19, 11], [33, 10], [44, 13], [52, 13], [66, 7], [70, 7], [73, 13],
+      [80, 14], [84, 14], [97, 11], [104, 9], [113, 11], [126, 11], [134, 11], [152, 13],
+    ]);
+
+    const signs = mkSigns([
+      [3, 'Fase 2: Caverna!\nA teia gruda no teto'],
+      [11, 'Segure TEIA na beirada\ne balance até o outro lado'],
+      [25, 'Plataforma móvel!'],
+      [41, 'Morcegos! Pule em cima\nou passe por baixo'],
+      [57, 'Suba no elevador'],
+      [90, 'Teia + plataforma\npara atravessar'],
+      [121, 'Plataformas que caem!\nNão pare'],
+    ]);
+
+    const checkpoints = mkCheckpoints([2, 88]);
+    const goal = { x: 156 * TILE, y: 15 * TILE };
+
+    return { theme: 'caverna', W, H, grid, hooks: [], eggs, enemyDefs: enemies, platformDefs, signs, checkpoints, goal };
   }
 
   const tileAt = (tx, ty) => {
@@ -260,6 +349,7 @@
   // ============================================================
   const player = {};
   let enemies = [];
+  let platforms = [];
   let particles = [];
   let respawn = { x: 0, y: 0 };
   let state = 'start';   // start | play | pause | win
@@ -271,24 +361,82 @@
     Object.assign(player, {
       w: SNAKE.w, h: SNAKE.h, x: x - SNAKE.w / 2, y: bottom - SNAKE.h,
       vx: 0, vy: 0, ball: false, onGround: false, facing: 1,
-      coyote: 0, jumpBuf: 0, web: null, dead: 0, roll: 0, tongue: 0,
+      coyote: 0, jumpBuf: 0, web: null, dead: 0, roll: 0, tongue: 0, platform: null,
     });
   }
 
-  function resetLevel() {
-    for (const e of level.eggs) e.taken = false;
-    for (const c of level.checkpoints) c.active = false;
+  function loadLevel(i) {
+    levelIndex = i;
+    level = LEVELS[i].build();
     level.checkpoints[0].active = true;
-    enemies = level.enemyDefs.map(d => ({
-      x: d.x0 * TILE + 2, y: 15 * TILE - 20, w: 28, h: 20,
-      vx: -55, minX: d.a * TILE, maxX: (d.b + 1) * TILE, alive: true, squash: 0,
-    }));
+    enemies = level.enemyDefs.map(d => d.type === 'bat'
+      ? { type: 'bat', x: d.x * TILE, y: 0, w: 26, h: 18, baseY: d.row * TILE + TILE / 2 - 9, phase: d.x,
+          vx: -70, minX: d.a * TILE, maxX: (d.b + 1) * TILE, alive: true, squash: 0 }
+      : { type: 'beetle', x: d.x * TILE + 2, y: 15 * TILE - 20, w: 28, h: 20,
+          vx: -55, minX: d.a * TILE, maxX: (d.b + 1) * TILE, alive: true, squash: 0 });
+    platforms = level.platformDefs.map(d => {
+      const pl = {
+        kind: d.kind, w: d.w * TILE, h: 12,
+        ax: d.x1 * TILE, ay: d.y1 * TILE, bx: (d.x2 ?? d.x1) * TILE, by: (d.y2 ?? d.y1) * TILE,
+        speed: d.speed || 0, s: 0, dirS: 1, dx: 0, dy: 0,
+      };
+      resetPlatform(pl);
+      return pl;
+    });
     particles = [];
     respawn = { x: level.checkpoints[0].x, y: level.checkpoints[0].y };
     resetPlayer(respawn.x, respawn.y);
     time = 0; deaths = 0;
     cam.x = 0; cam.y = level.H * TILE - viewH;
     updateHUD();
+  }
+
+  // ============================================================
+  //  Plataformas (móveis e que caem) — só colidem por cima
+  // ============================================================
+  function resetPlatform(pl) {
+    pl.x = pl.ax; pl.y = pl.ay; pl.s = 0; pl.dirS = 1;
+    pl.state = 'idle'; pl.timer = 0; pl.vy = 0; pl.dx = 0; pl.dy = 0;
+  }
+
+  function updatePlatforms(dt) {
+    for (const pl of platforms) {
+      const ox = pl.x, oy = pl.y;
+      if (pl.kind === 'move') {
+        const len = Math.hypot(pl.bx - pl.ax, pl.by - pl.ay);
+        pl.s += pl.dirS * pl.speed * dt / len;
+        if (pl.s >= 1) { pl.s = 1; pl.dirS = -1; }
+        if (pl.s <= 0) { pl.s = 0; pl.dirS = 1; }
+        // suaviza as pontas do trajeto
+        const k = 0.5 - Math.cos(pl.s * Math.PI) / 2;
+        pl.x = pl.ax + (pl.bx - pl.ax) * k;
+        pl.y = pl.ay + (pl.by - pl.ay) * k;
+      } else if (pl.kind === 'fall') {
+        if (pl.state === 'shake' && (pl.timer -= dt) <= 0) { pl.state = 'fall'; pl.vy = 0; }
+        else if (pl.state === 'fall') {
+          pl.vy = Math.min(pl.vy + GRAVITY * dt, MAX_FALL);
+          pl.y += pl.vy * dt;
+          if (pl.y > level.H * TILE + 40) { pl.state = 'gone'; pl.timer = 2.5; }
+        } else if (pl.state === 'gone' && (pl.timer -= dt) <= 0) resetPlatform(pl);
+      }
+      pl.dx = pl.x - ox; pl.dy = pl.y - oy;
+    }
+  }
+
+  const platformSolid = pl => pl.state !== 'gone';
+
+  function landOnPlatform(e, dy) {
+    if (dy <= 0) return false;
+    const bottom = e.y + e.h, prevBottom = bottom - dy;
+    for (const pl of platforms) {
+      if (!platformSolid(pl)) continue;
+      if (e.x + e.w > pl.x + 2 && e.x < pl.x + pl.w - 2 && prevBottom <= pl.y + 4 && bottom >= pl.y) {
+        e.y = pl.y - e.h; e.vy = Math.max(0, pl.dy / STEP); e.onGround = true; e.platform = pl;
+        if (pl.kind === 'fall' && pl.state === 'idle') { pl.state = 'shake'; pl.timer = 0.45; }
+        return true;
+      }
+    }
+    return false;
   }
 
   // ============================================================
@@ -313,6 +461,7 @@
     if (dy > 0) {
       const ty = Math.floor((e.y + e.h - 0.01) / TILE);
       for (let tx = x1; tx <= x2; tx++) if (isSolid(tx, ty)) { e.y = ty * TILE - e.h; e.vy = 0; e.onGround = true; return true; }
+      if (e === player) return landOnPlatform(e, dy);
     } else if (dy < 0) {
       const ty = Math.floor(e.y / TILE);
       for (let tx = x1; tx <= x2; tx++) if (isSolid(tx, ty)) { e.y = (ty + 1) * TILE; e.vy = 0; return true; }
@@ -359,8 +508,16 @@
     const p = player;
     if (p.dead > 0) {
       p.dead -= dt;
-      if (p.dead <= 0) resetPlayer(respawn.x, respawn.y);
+      if (p.dead <= 0) {
+        resetPlayer(respawn.x, respawn.y);
+        for (const pl of platforms) if (pl.kind === 'fall') resetPlatform(pl);
+      }
       return;
+    }
+    if (p.platform) {
+      const pl = p.platform;
+      p.platform = null;
+      if (platformSolid(pl)) { moveX(p, pl.dx); moveY(p, pl.dy); }
     }
     const cfg = p.ball ? BALL : SNAKE;
     const dir = (held('right') ? 1 : 0) - (held('left') ? 1 : 0);
@@ -422,6 +579,7 @@
     p.vx = Math.max(-900, Math.min(900, p.vx));
 
     p.onGround = false;
+    p.platform = null;
     moveX(p, p.vx * dt);
     moveY(p, p.vy * dt);
 
@@ -481,6 +639,7 @@
     for (const e of enemies) {
       if (!e.alive) { e.squash -= dt; continue; }
       e.x += e.vx * dt;
+      if (e.type === 'bat') e.y = e.baseY + Math.sin(animT * 2.2 + e.phase) * 40;
       if (e.x < e.minX) { e.x = e.minX; e.vx = Math.abs(e.vx); }
       if (e.x + e.w > e.maxX) { e.x = e.maxX - e.w; e.vx = -Math.abs(e.vx); }
       if (!alive || !overlap(p.x, p.y, p.w, p.h, e.x + 2, e.y + 2, e.w - 4, e.h - 2)) continue;
@@ -553,11 +712,13 @@
   //  HUD e telas
   // ============================================================
   const $ = id => document.getElementById(id);
+  const hudLevel = $('hud-level');
   const hudEggs = $('hud-eggs'), hudTime = $('hud-time'), hudDeaths = $('hud-deaths');
   let lastHudTime = -1;
 
   function updateHUD() {
     const got = level.eggs.filter(e => e.taken).length;
+    hudLevel.textContent = `Fase ${levelIndex + 1}`;
     hudEggs.textContent = `🥚 ${got}/${level.eggs.length}`;
     hudDeaths.textContent = `💀 ${deaths}`;
   }
@@ -566,9 +727,9 @@
     for (const s of document.querySelectorAll('.screen')) s.classList.toggle('visible', s.id === id);
   }
 
-  function startGame() {
+  function startGame(i = levelIndex) {
     audio.unlock();
-    resetLevel();
+    loadLevel(i);
     updateCamera(0, true);
     state = 'play';
     showScreen(null);
@@ -593,16 +754,42 @@
     state = 'win';
     audio.win();
     const got = level.eggs.filter(e => e.taken).length;
+    const hasNext = levelIndex < LEVELS.length - 1;
+    try { localStorage.setItem('cobra-fase', String(Math.max(levelIndex + 2, +localStorage.getItem('cobra-fase') || 1))); } catch (_) { /* sem storage */ }
+    $('win-title').textContent = hasNext ? `🏆 ${LEVELS[levelIndex].name} concluída!` : '🏆 Você pegou o Ovo Dourado e zerou o jogo!';
+    $('btn-next').style.display = hasNext ? '' : 'none';
+    $('btn-again').classList.toggle('big', !hasNext);
+    buildLevelButtons();
     $('win-stats').innerHTML =
       `Tempo: <b>${time.toFixed(1)}s</b><br>Ovos: <b>${got}/${level.eggs.length}</b><br>Quedas: <b>${deaths}</b>` +
       (got === level.eggs.length ? '<br>⭐ Todos os ovos! Perfeito!' : '');
     showScreen('screen-win');
   }
 
-  $('btn-start').addEventListener('click', startGame);
-  $('btn-again').addEventListener('click', startGame);
+  function buildLevelButtons() {
+    let unlocked = 1;
+    try { unlocked = +localStorage.getItem('cobra-fase') || 1; } catch (_) { /* sem storage */ }
+    const box = $('level-buttons');
+    box.innerHTML = '';
+    LEVELS.forEach((lv, i) => {
+      const b = document.createElement('button');
+      b.textContent = lv.name;
+      if (i === 0) b.className = 'big';
+      if (i < unlocked - 1) b.textContent += ' ✓';
+      b.addEventListener('click', () => startGame(i));
+      box.appendChild(b);
+    });
+  }
+  buildLevelButtons();
+
+  function showMenu() { state = 'start'; buildLevelButtons(); showScreen('screen-start'); }
+
+  $('btn-next').addEventListener('click', () => startGame(levelIndex + 1));
+  $('btn-again').addEventListener('click', () => startGame());
   $('btn-resume').addEventListener('click', togglePause);
-  $('btn-restart').addEventListener('click', startGame);
+  $('btn-restart').addEventListener('click', () => startGame());
+  $('btn-menu').addEventListener('click', showMenu);
+  $('btn-menu2').addEventListener('click', showMenu);
   $('btn-pause').addEventListener('click', togglePause);
   document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'play') togglePause(); });
 
@@ -610,6 +797,7 @@
   //  Desenho
   // ============================================================
   function drawBackground() {
+    if (level.theme === 'caverna') return drawCaveBackground();
     const g = ctx.createLinearGradient(0, 0, 0, viewH);
     g.addColorStop(0, '#5ab3f0');
     g.addColorStop(1, '#cdeffd');
@@ -630,6 +818,32 @@
     }
     hills(0.25, '#8fd18a', 170, 0.004, groundY - 90);
     hills(0.5, '#62b462', 120, 0.007, groundY - 60);
+  }
+
+  function drawCaveBackground() {
+    const g = ctx.createLinearGradient(0, 0, 0, viewH);
+    g.addColorStop(0, '#10161d');
+    g.addColorStop(1, '#2a3a44');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, viewW, viewH);
+    // colunas de pedra ao fundo (parallax)
+    for (const [par, color, gap] of [[0.2, '#1b252e', 260], [0.45, '#22303a', 190]]) {
+      ctx.fillStyle = color;
+      const off = cam.x * par;
+      for (let i = Math.floor(off / gap) - 1; i < (off + viewW) / gap + 1; i++) {
+        const x = i * gap - off, w = 40 + ((i * 37) % 50 + 50) % 50;
+        ctx.fillRect(x, 0, w, viewH);
+      }
+    }
+    // cristais brilhando
+    for (let i = 0; i < 18; i++) {
+      const x = ((i * 293 - cam.x * 0.35) % 3000 + 3000) % 3000 - 100;
+      const y = 120 + (i * 97) % 300 - cam.y * 0.2;
+      ctx.fillStyle = `rgba(${i % 2 ? '120,220,255' : '200,140,255'},${0.35 + Math.sin(animT * 2 + i) * 0.2})`;
+      ctx.beginPath();
+      ctx.moveTo(x, y - 9); ctx.lineTo(x + 5, y); ctx.lineTo(x, y + 9); ctx.lineTo(x - 5, y);
+      ctx.fill();
+    }
   }
 
   function cloud(x, y, s) {
@@ -654,7 +868,11 @@
 
   function drawTiles() {
     // terra abaixo do fim da fase (visível quando a câmera desce no celular)
-    ctx.fillStyle = '#5e3c22';
+    const cave = level.theme === 'caverna';
+    const pal = cave
+      ? { base: '#5b5560', spot: '#4b4652', top: '#8a8494', top2: '#6f8f5c', under: '#3c3842' }
+      : { base: '#8a5a35', spot: '#74492a', top: '#4fbf3a', top2: '#3c9a2c', under: '#5e3c22' };
+    ctx.fillStyle = pal.under;
     ctx.fillRect(cam.x, level.H * TILE, viewW, viewH);
     const x1 = Math.max(0, Math.floor(cam.x / TILE)), x2 = Math.min(level.W - 1, Math.floor((cam.x + viewW) / TILE));
     const y1 = Math.max(0, Math.floor(cam.y / TILE)), y2 = Math.min(level.H - 1, Math.floor((cam.y + viewH) / TILE));
@@ -663,21 +881,29 @@
         const t = level.grid[ty][tx];
         const x = tx * TILE, y = ty * TILE;
         if (t === SOLID) {
-          ctx.fillStyle = '#8a5a35';
+          ctx.fillStyle = pal.base;
           ctx.fillRect(x, y, TILE, TILE);
-          ctx.fillStyle = '#74492a';
+          ctx.fillStyle = pal.spot;
           const h = (tx * 7 + ty * 13) % 5;
           ctx.fillRect(x + 4 + h * 3, y + 8 + h, 5, 4);
           ctx.fillRect(x + 18 - h, y + 20 - h, 6, 4);
           if (!isSolid(tx, ty - 1)) {
-            ctx.fillStyle = '#4fbf3a';
+            ctx.fillStyle = pal.top;
             ctx.fillRect(x, y, TILE, 9);
-            ctx.fillStyle = '#3c9a2c';
+            ctx.fillStyle = pal.top2;
             for (let i = 0; i < 4; i++) ctx.fillRect(x + i * 8 + 2, y + 9, 4, 3);
           }
           if (!isSolid(tx, ty + 1) && ty + 1 < level.H) {
-            ctx.fillStyle = '#5e3c22';
+            ctx.fillStyle = pal.under;
             ctx.fillRect(x, y + TILE - 4, TILE, 4);
+            if (cave) { // estalactites
+              const k = (tx * 5) % 3;
+              ctx.beginPath();
+              ctx.moveTo(x + 4 + k * 4, y + TILE);
+              ctx.lineTo(x + 9 + k * 4, y + TILE + 10 + k * 4);
+              ctx.lineTo(x + 14 + k * 4, y + TILE);
+              ctx.fill();
+            }
           }
         } else if (t === SPIKE) {
           ctx.fillStyle = '#c9ced6';
@@ -712,10 +938,13 @@
     // destaque do gancho que será usado
     if (state === 'play' && !player.web && player.dead <= 0) {
       const t = findWebTarget();
-      if (t && level.hooks.some(h => h.x === t.x && h.y === t.y)) {
+      if (t) {
         ctx.strokeStyle = `rgba(255,255,255,${0.5 + Math.sin(animT * 8) * 0.3})`;
         ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.arc(t.x, t.y, 18, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath();
+        if (level.hooks.some(h => h.x === t.x && h.y === t.y)) ctx.arc(t.x, t.y, 18, 0, Math.PI * 2);
+        else { ctx.moveTo(t.x - 6, t.y - 6); ctx.lineTo(t.x + 6, t.y + 6); ctx.moveTo(t.x + 6, t.y - 6); ctx.lineTo(t.x - 6, t.y + 6); }
+        ctx.stroke();
       }
     }
   }
@@ -728,7 +957,7 @@
       const lines = s.text.split('\n');
       const w = Math.max(...lines.map(l => ctx.measureText(l).width)) + 18;
       const h = lines.length * 16 + 10;
-      const base = 15 * TILE;
+      const base = s.base;
       ctx.fillStyle = '#6b4423';
       ctx.fillRect(s.x - 3, base - 40, 6, 40);
       const bx = s.x - w / 2, by = base - 40 - h;
@@ -802,9 +1031,64 @@
     }
   }
 
+  function drawPlatforms() {
+    for (const pl of platforms) {
+      if (!platformSolid(pl)) continue;
+      const shake = pl.state === 'shake' ? Math.sin(animT * 60) * 2 : 0;
+      const x = pl.x + shake, y = pl.y;
+      if (pl.kind === 'move') {
+        ctx.fillStyle = '#b07a3c';
+        ctx.fillRect(x, y, pl.w, pl.h);
+        ctx.fillStyle = '#7d5226';
+        for (let i = 0; i < pl.w; i += 16) ctx.fillRect(x + i, y, 2, pl.h);
+        ctx.fillRect(x, y + pl.h - 3, pl.w, 3);
+        // correntes até o teto
+        ctx.strokeStyle = '#777';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(x + 6, y); ctx.lineTo(x + 6, y - 2000);
+        ctx.moveTo(x + pl.w - 6, y); ctx.lineTo(x + pl.w - 6, y - 2000);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      } else {
+        ctx.fillStyle = '#a08a70';
+        ctx.fillRect(x, y, pl.w, pl.h);
+        ctx.strokeStyle = '#5a4a38';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(x + pl.w * 0.3, y); ctx.lineTo(x + pl.w * 0.4, y + 6); ctx.lineTo(x + pl.w * 0.35, y + pl.h);
+        ctx.moveTo(x + pl.w * 0.7, y); ctx.lineTo(x + pl.w * 0.62, y + pl.h);
+        ctx.stroke();
+      }
+    }
+  }
+
+  function drawBat(e) {
+    const x = e.x + e.w / 2, y = e.y + e.h / 2;
+    ctx.save();
+    ctx.translate(x, y);
+    if (!e.alive) { ctx.globalAlpha = Math.max(0, e.squash * 2); ctx.rotate(e.squash * 8); }
+    const flap = Math.sin(animT * 20) * 8;
+    ctx.fillStyle = '#3d2b52';
+    for (const sgn of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(0, -2);
+      ctx.lineTo(sgn * 16, -6 - flap);
+      ctx.lineTo(sgn * 12, 2);
+      ctx.lineTo(sgn * 6, 0);
+      ctx.fill();
+    }
+    ctx.beginPath(); ctx.arc(0, 0, 8, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ffde59';
+    ctx.beginPath(); ctx.arc(-3, -1, 1.8, 0, Math.PI * 2); ctx.arc(3, -1, 1.8, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+
   function drawEnemies() {
     for (const e of enemies) {
       if (!e.alive && e.squash <= 0) continue;
+      if (e.type === 'bat') { drawBat(e); continue; }
       const x = e.x + e.w / 2, y = e.y + e.h;
       ctx.save();
       ctx.translate(x, y);
@@ -968,6 +1252,7 @@
     drawSigns();
     drawTiles();
     drawHooks();
+    drawPlatforms();
     drawItems();
     drawEnemies();
     drawPlayer();
@@ -988,6 +1273,7 @@
     if (state === 'play') {
       acc += dt;
       while (acc >= STEP) {
+        updatePlatforms(STEP);
         updatePlayer(STEP);
         updateWorld(STEP);
         updateParticles(STEP);
@@ -1009,10 +1295,10 @@
     requestAnimationFrame(frame);
   }
 
-  resetLevel();
+  loadLevel(0);
   updateCamera(0, true);
   requestAnimationFrame(frame);
 
   // Ganchos para testes automatizados / depuração
-  window.__game = { player, level, get state() { return state; }, startGame, setBall, kill };
+  window.__game = { player, get level() { return level; }, get platforms() { return platforms; }, loadLevel, get state() { return state; }, startGame, setBall, kill };
 })();
